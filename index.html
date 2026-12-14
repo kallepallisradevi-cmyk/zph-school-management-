@@ -1,0 +1,280 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZPH SCHOOL MABGAM</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fc;color:#172b4d;font-family:Arial,sans-serif}
+header{background:linear-gradient(120deg,#102e65,#176bd1);color:white;padding:24px 16px;text-align:center}
+header h1{font-size:25px;margin:0}
+header p{margin:8px 0 0;color:#dbeafe}
+.hero{text-align:center;padding:35px 16px 20px}
+.hero h2{font-size:27px;margin-bottom:10px}
+.hero p{color:#64748b;line-height:1.6}
+.container{max-width:950px;margin:auto;padding:15px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.card{background:white;border:1px solid #e3eaf4;border-radius:18px;padding:23px 14px;text-align:center;box-shadow:0 5px 18px #17355d0d}
+.icon{font-size:36px;margin-bottom:12px}
+.card h3{margin:5px 0 10px}
+.card p{font-size:13px;color:#64748b;line-height:1.5;min-height:40px}
+button{background:#1763bd;color:white;border:0;border-radius:10px;padding:13px 15px;font-weight:bold;width:100%;cursor:pointer}
+button:disabled{opacity:.6}
+.card button{margin-top:12px}
+#portal{display:none;background:white;margin:24px auto;padding:24px;border-radius:18px;max-width:450px;box-shadow:0 5px 20px #0001}
+input{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:9px;margin:10px 0;font-size:16px}
+.back{background:#64748b;margin-top:10px}
+#status{font-size:14px;line-height:1.6;margin-top:14px}
+#dashboard{display:none;max-width:950px;margin:20px auto;padding:15px}
+.tile{background:white;padding:20px;margin-bottom:13px;border-radius:14px;border:1px solid #e2e8f0}
+.tile h3{margin-top:0}
+footer{margin-top:40px;background:#102e65;color:#dbeafe;text-align:center;padding:25px;font-size:13px}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.hero h2{font-size:23px}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🏫 ZPH SCHOOL MABGAM</h1>
+<p>School Management System</p>
+</header>
+
+<section class="hero">
+<h2>Welcome to Our School</h2>
+<p>One School. One Digital Platform.<br>Learning, Communication & Management.</p>
+</section>
+
+<main class="container">
+<h2 style="text-align:center">Choose Your Portal</h2>
+<p style="text-align:center;color:#64748b">Select your login type</p>
+
+<div class="grid">
+<div class="card">
+<div class="icon">🎓</div>
+<h3>Student Portal</h3>
+<p>Attendance, marks and progress reports.</p>
+<button onclick="openPortal('student')">Student Login</button>
+</div>
+
+<div class="card">
+<div class="icon">👨‍👩‍👧</div>
+<h3>Parent Portal</h3>
+<p>Child attendance, results and notices.</p>
+<button onclick="openPortal('parent')">Parent Login</button>
+</div>
+
+<div class="card">
+<div class="icon">👩‍🏫</div>
+<h3>Teacher Portal</h3>
+<p>Classes, attendance, marks and students.</p>
+<button onclick="openPortal('teacher')">Teacher Login</button>
+</div>
+
+<div class="card">
+<div class="icon">🏫</div>
+<h3>School Dashboard</h3>
+<p>School administration and overview.</p>
+<button onclick="openPortal('admin')">School Login</button>
+</div>
+</div>
+
+<section id="portal">
+<h2 id="portalTitle"></h2>
+<p id="portalDescription" style="color:#64748b"></p>
+<form id="teacherForm" style="display:none">
+<input id="teacherEmail" type="email" placeholder="Teacher Gmail address" required>
+<button id="sendLink">Send Secure Login Link</button>
+</form>
+
+<form id="studentForm" style="display:none">
+<input id="studentId" placeholder="Student ID" required>
+<input id="studentPin" type="password" placeholder="Student PIN" required>
+<button type="submit">Student Login</button>
+</form>
+
+<form id="parentForm" style="display:none">
+<input id="parentId" placeholder="Parent ID" required>
+<input id="parentPin" type="password" placeholder="Parent PIN" required>
+<button type="submit">Parent Login</button>
+</form>
+
+<form id="adminForm" style="display:none">
+<input id="adminEmail" type="email" placeholder="School Admin Gmail" required>
+<button type="submit">Send Admin Login Link</button>
+</form>
+
+<p id="status" role="status"></p>
+<button class="back" onclick="goHome()">← Back to Home</button>
+</section>
+</main>
+
+<section id="dashboard">
+<div class="tile">
+<h2 id="dashboardTitle">Dashboard</h2>
+<p id="account"></p>
+<button onclick="logout()">Sign Out</button>
+</div>
+<div id="dashboardContent"></div>
+</section>
+
+<footer>
+<strong>ZPH SCHOOL MABGAM</strong><br>
+School Management System<br>
+© 2026–2027
+</footer>
+
+<script>
+const SUPABASE_URL='https://lfqpocjqtmtlvriwsjcs.supabase.co';
+const SUPABASE_KEY='sb_publishable_umsA-7sY9laJwONUMPeaCA_AG7WIw9Y';
+
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const portal=document.getElementById('portal');
+const statusBox=document.getElementById('status');
+
+let currentRole='';
+
+function openPortal(role){
+ currentRole=role;
+ portal.style.display='block';
+ document.getElementById('portalTitle').textContent=
+ role==='admin'?'School Admin Login':role.charAt(0).toUpperCase()+role.slice(1)+' Login';
+
+ document.getElementById('portalDescription').textContent={
+ student:'Enter your school-issued Student ID and PIN.',
+ parent:'Enter your school-issued Parent ID and PIN.',
+ teacher:'Enter your registered Gmail address.',
+ admin:'Enter your authorized School Admin Gmail address.'
+ }[role];
+
+ ['teacherForm','studentForm','parentForm','adminForm'].forEach(id=>{
+ document.getElementById(id).style.display='none';
+ });
+
+ document.getElementById({
+ teacher:'teacherForm',student:'studentForm',
+ parent:'parentForm',admin:'adminForm'
+ }[role]).style.display='block';
+
+ statusBox.textContent='';
+ portal.scrollIntoView({behavior:'smooth'});
+}
+
+function goHome(){
+ portal.style.display='none';
+ document.querySelector('.hero').scrollIntoView({behavior:'smooth'});
+}
+
+async function sendEmailLink(email,role){
+ statusBox.textContent='Checking account...';
+
+ const {data,error}=await db.auth.signInWithOtp({
+  email,
+  options:{
+   shouldCreateUser:false,
+   emailRedirectTo:location.origin+location.pathname
+  }
+ });
+
+ if(error){
+  statusBox.textContent=error.message;
+  return;
+ }
+
+ sessionStorage.setItem('requestedRole',role);
+ statusBox.textContent='Login link sent. Open your registered Gmail inbox.';
+}
+
+document.getElementById('teacherForm').onsubmit=async e=>{
+ e.preventDefault();
+ const b=document.getElementById('sendLink');
+ b.disabled=true;
+ await sendEmailLink(
+ document.getElementById('teacherEmail').value.trim(),'teacher'
+ );
+ b.disabled=false;
+};
+
+document.getElementById('adminForm').onsubmit=async e=>{
+ e.preventDefault();
+ await sendEmailLink(
+ document.getElementById('adminEmail').value.trim(),'admin'
+ );
+};
+
+async function checkSession(){
+ const {data,error}=await db.auth.getSession();
+ if(error || !data.session)return;
+
+ const user=data.session.user;
+
+ // Never trust a role stored in the browser.
+ // The role must come from the protected database profile.
+ const {data:profile,error:profileError}=await db
+ .from('profiles')
+ .select('role,full_name')
+ .eq('id',user.id)
+ .single();
+
+ if(profileError || !profile){
+  await db.auth.signOut();
+  alert('Your account has no authorized school profile.');
+  return;
+ }
+
+ if(profile.role!=='teacher' && profile.role!=='admin'){
+  await db.auth.signOut();
+  alert('This account is not authorized for this portal.');
+  return;
+ }
+
+ showDashboard(profile,user);
+}
+
+function showDashboard(profile,user){
+ document.querySelector('.hero').style.display='none';
+ document.querySelector('.container').style.display='none';
+ document.getElementById('dashboard').style.display='block';
+
+ document.getElementById('dashboardTitle').textContent=
+ profile.role==='admin'?'School Admin Dashboard':'Teacher Dashboard';
+
+ document.getElementById('account').textContent=
+ (profile.full_name||'School User')+' · '+user.email;
+
+ document.getElementById('dashboardContent').innerHTML=
+ profile.role==='admin'
+ ? '<div class="tile"><h3>School Management</h3><p>Authorized administration portal.</p></div>'
+ : '<div class="tile"><h3>Student Management</h3><p>Teacher access.</p></div><div class="tile"><h3>Attendance</h3><p>Attendance management.</p></div><div class="tile"><h3>Exams & Marks</h3><p>Examination management.</p></div><div class="tile"><h3>Notices</h3><p>School announcements.</p></div>';
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+// Student and parent login must be verified by a secure
+// server-side function. Do not compare PINs in browser code.
+document.getElementById('studentForm').onsubmit=e=>{
+ e.preventDefault();
+ statusBox.textContent='Student authentication backend must be configured before login can be enabled.';
+};
+
+document.getElementById('parentForm').onsubmit=e=>{
+ e.preventDefault();
+ statusBox.textContent='Parent authentication backend must be configured before login can be enabled.';
+};
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_IN' && session){
+  setTimeout(checkSession,0);
+ }
+});
+
+checkSession();
+</script>
+</body>
+</html>
