@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZPH SCHOOL MABGAM</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:#eef4ff;color:#172554;
+}
+header{
+ background:linear-gradient(120deg,#123b82,#1676d2);
+ color:white;padding:28px 18px;text-align:center;
+}
+header h1{margin:0;font-size:25px}
+header p{margin:8px 0 0}
+.card{
+ background:white;padding:24px;border-radius:16px;
+ max-width:450px;margin:35px auto;
+ box-shadow:0 5px 20px #00000012;
+}
+input{
+ width:100%;padding:14px;margin:12px 0;
+ border:1px solid #cbd5e1;border-radius:9px;
+ font-size:16px;
+}
+button{
+ border:0;padding:13px 18px;border-radius:9px;
+ background:#1763b5;color:white;font-weight:bold;
+ cursor:pointer;
+}
+button:disabled{opacity:.6}
+#message{margin-top:15px;line-height:1.5}
+#dashboard{display:none;max-width:1000px;margin:25px auto;padding:18px}
+.tile{
+ background:white;padding:22px;border-radius:13px;
+ margin:12px 0;box-shadow:0 3px 12px #0000000c;
+}
+footer{text-align:center;padding:25px;color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h1>ZPH SCHOOL MABGAM</h1>
+<p>School Management System</p>
+</header>
+
+<section class="card" id="loginCard">
+<h2>Teacher Login</h2>
+<p>Enter your registered Gmail address.</p>
+
+<form id="loginForm">
+<input
+ id="email"
+ type="email"
+ placeholder="Enter Gmail address"
+ autocomplete="email"
+ required>
+<button id="loginButton" type="submit">
+Send Login Link
+</button>
+</form>
+
+<p id="message" role="status"></p>
+</section>
+
+<section id="dashboard">
+<div class="tile">
+<h2>Welcome to ZPH SCHOOL MABGAM</h2>
+<p id="userEmail"></p>
+<button id="logoutButton">Sign Out</button>
+</div>
+
+<div class="tile">
+<h3>Student Management</h3>
+<p>Student records will be enabled after secure role permissions are configured.</p>
+</div>
+
+<div class="tile">
+<h3>Attendance</h3>
+<p>Daily attendance management.</p>
+</div>
+
+<div class="tile">
+<h3>Exams & Marks</h3>
+<p>Student examination records.</p>
+</div>
+
+<div class="tile">
+<h3>School Notices</h3>
+<p>School announcements and notices.</p>
+</div>
+</section>
+
+<footer>
+ZPH SCHOOL MABGAM<br>
+School Management System
+</footer>
+
+<script type="module">
+import { createClient } from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+const SUPABASE_URL =
+'https://lfqpocjqtmtlvriwsjcs.supabase.co';
+
+const SUPABASE_KEY =
+'sb_publishable_umsA-7sY9laJwONUMPeaCA_AG7WIw9Y';
+
+const supabase = createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+const loginCard = document.getElementById('loginCard');
+const dashboard = document.getElementById('dashboard');
+const message = document.getElementById('message');
+
+function showSession(session){
+ if(session){
+  loginCard.style.display='none';
+  dashboard.style.display='block';
+  document.getElementById('userEmail').textContent =
+   'Signed in as: '+(session.user.email || '');
+ }else{
+  loginCard.style.display='block';
+  dashboard.style.display='none';
+ }
+}
+
+const {data:{session}} = await supabase.auth.getSession();
+showSession(session);
+
+supabase.auth.onAuthStateChange((event,session)=>{
+ showSession(session);
+});
+
+document.getElementById('loginForm')
+.addEventListener('submit',async(e)=>{
+ e.preventDefault();
+
+ const email =
+ document.getElementById('email').value.trim();
+
+ const button =
+ document.getElementById('loginButton');
+
+ button.disabled=true;
+ message.textContent='Sending login link...';
+
+ const {error}=await supabase.auth.signInWithOtp({
+  email:email,
+  options:{
+   shouldCreateUser:false,
+   emailRedirectTo:window.location.href
+  }
+ });
+
+ button.disabled=false;
+
+ if(error){
+  message.textContent=error.message;
+ }else{
+  message.textContent=
+   'Login link sent! Check your Gmail inbox.';
+ }
+});
+
+document.getElementById('logoutButton')
+.addEventListener('click',async()=>{
+ const {error}=await supabase.auth.signOut();
+ if(error) alert(error.message);
+});
+</script>
+
+</body>
+</html>
